@@ -1,6 +1,5 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-// Sayfa yönlendirmeleri için gerekli importlar:
 import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 import 'package:freshtrack/features/product/presentation/pages/add_product_page.dart';
 import 'package:freshtrack/features/product/presentation/pages/barcode_scanner_page.dart';
@@ -75,12 +74,54 @@ class DashboardPage extends StatelessWidget {
                                 ? Colors.red
                                 : Colors.green,
                           ),
-                          title: Text(product.name),
+                          title: Text(
+                            product.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           subtitle: Text('Stok: ${product.stock}'),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () =>
-                                viewModel.deleteProduct(product.id),
+                          // --- GÜNCELLENEN BUTON ALANI ---
+                          trailing: Wrap(
+                            spacing: 0,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.remove_circle_outline,
+                                  color: Colors.orange,
+                                ),
+                                onPressed: product.stock > 0
+                                    ? () => viewModel.updateProductStock(
+                                        product.id,
+                                        product.stock - 1,
+                                      )
+                                    : null,
+                              ),
+                              Text(
+                                '${product.stock}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.add_circle_outline,
+                                  color: Colors.green,
+                                ),
+                                onPressed: () => viewModel.updateProductStock(
+                                  product.id,
+                                  product.stock + 1,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.grey,
+                                ),
+                                onPressed: () =>
+                                    viewModel.deleteProduct(product.id),
+                              ),
+                            ],
                           ),
                         ),
                       );
@@ -94,7 +135,6 @@ class DashboardPage extends StatelessWidget {
       floatingActionButton: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          // FİŞ TARAMA BUTONU
           FloatingActionButton.small(
             heroTag: "receipt_btn",
             onPressed: () => Navigator.push(
@@ -105,8 +145,6 @@ class DashboardPage extends StatelessWidget {
             child: const Icon(Icons.receipt_long, color: Colors.white),
           ),
           const SizedBox(height: 12),
-
-          // BARKOD TARAMA BUTONU
           FloatingActionButton.small(
             heroTag: "barcode_btn",
             onPressed: () => Navigator.push(
@@ -117,8 +155,6 @@ class DashboardPage extends StatelessWidget {
             child: const Icon(Icons.qr_code_scanner, color: Colors.white),
           ),
           const SizedBox(height: 12),
-
-          // MANUEL EKLEME BUTONU
           FloatingActionButton(
             heroTag: "add_btn",
             onPressed: () => Navigator.push(

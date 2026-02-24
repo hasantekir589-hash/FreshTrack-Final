@@ -39,7 +39,6 @@ class MyApp extends StatelessWidget {
             'tr',
             'TR',
           ), // Uygulama varsayılan olarak Türkçe açılacak
-
           // --- TÜRKÇE DİL AYARLARI BURADA BİTTİ ---
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(

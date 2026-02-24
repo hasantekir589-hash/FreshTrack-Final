@@ -39,7 +39,25 @@ class ProductViewModel extends ChangeNotifier {
     await saveToDisk();
   }
 
-  // ÜRÜN GÜNCELLEME (Hata veren Edit sayfası için)
+  // --- YENİ EKLENEN: STOK GÜNCELLEME (Dashboard Butonları İçin) ---
+  Future<void> updateProductStock(String id, int newStock) async {
+    final index = _products.indexWhere((p) => p.id == id);
+    if (index != -1 && newStock >= 0) {
+      // Mevcut ürünü alıp sadece stoğunu değiştirerek listeyi güncelliyoruz
+      final oldProduct = _products[index];
+      _products[index] = Product(
+        id: oldProduct.id,
+        name: oldProduct.name,
+        expiryDate: oldProduct.expiryDate,
+        stock: newStock,
+        category: oldProduct.category,
+      );
+      notifyListeners();
+      await saveToDisk();
+    }
+  }
+
+  // ÜRÜN GÜNCELLEME (Edit sayfası için genel fonksiyon)
   Future<void> updateProduct(Product product) async {
     final index = _products.indexWhere((p) => p.id == product.id);
     if (index != -1) {
@@ -56,9 +74,8 @@ class ProductViewModel extends ChangeNotifier {
     await saveToDisk();
   }
 
-  // BARKODDAN ÜRÜN ADI GETİRME (Dashboard hatası için)
+  // BARKODDAN ÜRÜN ADI GETİRME
   Future<String> fetchProductName(String barcode) async {
-    // Şimdilik barkodu ürün adı olarak döndürüyoruz
     return 'Ürün $barcode';
   }
 
