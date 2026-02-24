@@ -18,19 +18,19 @@ dependencies:
   path: ^1.9.1
   flutter_localizations:
     sdk: flutter
-  flutter_local_notifications: ^20.1.0
-  timezone: ^0.10.1
-  mobile_scanner: ^7.2.0
+  
+  # BİLDİRİM SİSTEMİ
+  flutter_local_notifications: ^17.0.0
+  timezone: ^0.9.2
+
+  # BARKOD OKUMA (Gözler yerinde!)
+  mobile_scanner: ^3.5.2 
+  
+  # FİŞ/YAZI OKUMA (Hafıza yerinde!)
+  google_mlkit_text_recognition: ^0.11.0
+  
+  # DİĞER YARDIMCILAR
   http: ^1.6.0
-  google_mlkit_text_recognition: ^0.15.1
   image_picker: ^1.2.1
-
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   flutter_lints: ^6.0.0
-
-flutter:
-  uses-material-design: true
-  assets:
-    - assets/

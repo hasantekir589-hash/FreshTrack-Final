@@ -1,6 +1,6 @@
-import "package:flutter_local_notifications/flutter_local_notifications.dart";
-import "package:timezone/data/latest.dart" as tz;
-import "package:timezone/timezone.dart" as tz;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -10,50 +10,63 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  Future<void> init() async {
+  Future<void> initNotification() async {
     tz.initializeTimeZones();
-    const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings("@mipmap/ic_launcher");
-    const DarwinInitializationSettings iosSettings =
-        DarwinInitializationSettings();
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
 
-    const InitializationSettings initSettings = InitializationSettings(
-      android: androidSettings,
-      iOS: iosSettings,
-    );
+    const InitializationSettings initializationSettings =
+        InitializationSettings(android: initializationSettingsAndroid);
 
-    // Etiketli (named) parametreler kullanildi
     await _notificationsPlugin.initialize(
-      settings: initSettings,
+      initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse details) {},
     );
   }
 
-  Future<void> scheduleNotification(
-    String id,
-    String title,
-    String body,
-    DateTime date,
-  ) async {
-    final scheduledDate = date.subtract(const Duration(days: 3));
-    final finalDate = scheduledDate.isBefore(DateTime.now())
-        ? DateTime.now().add(const Duration(seconds: 10))
-        : scheduledDate;
-
-    // Tum zorunlu etiketler (id, title, scheduledDate vb.) eklendi
-    await _notificationsPlugin.zonedSchedule(
-      id: id.hashCode,
-      title: title,
-      body: body,
-      scheduledDate: tz.TZDateTime.from(finalDate, tz.local),
-      notificationDetails: const NotificationDetails(
+  // Ürün eklenince veya barkod okununca anlık bildirim
+  Future<void> showNotification({
+    int id = 0,
+    String? title,
+    String? body,
+  }) async {
+    return _notificationsPlugin.show(
+      id,
+      title,
+      body,
+      const NotificationDetails(
         android: AndroidNotificationDetails(
-          "freshtrack_channel",
-          "Urun Hatirlatici",
+          'freshtrack_main',
+          'Ürün Takip',
           importance: Importance.max,
           priority: Priority.high,
         ),
       ),
+    );
+  }
+
+  // Son kullanma tarihine göre planlanmış bildirim
+  Future<void> scheduleNotification({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledDate,
+  }) async {
+    await _notificationsPlugin.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(scheduledDate, tz.local),
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'freshtrack_alerts',
+          'Tazelik Uyarıları',
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
+      ),
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
   }
