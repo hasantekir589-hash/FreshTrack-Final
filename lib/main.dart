@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+// BU ÜÇ SATIRI EKLEDİK: Türkçe dil desteği için şart
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 import 'package:freshtrack/features/product/presentation/pages/dashboard_page.dart';
 
@@ -18,12 +20,27 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Consumer kullanarak null hatasını (unchecked_use_of_nullable_value) engelliyoruz
     return Consumer<ProductViewModel>(
       builder: (context, viewModel, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'FreshTrack Pro',
+
+          // --- TÜRKÇE DİL AYARLARI BURADA BAŞLIYOR ---
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [
+            Locale('tr', 'TR'), // Sadece Türkçe desteği verdik
+          ],
+          locale: const Locale(
+            'tr',
+            'TR',
+          ), // Uygulama varsayılan olarak Türkçe açılacak
+
+          // --- TÜRKÇE DİL AYARLARI BURADA BİTTİ ---
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: Colors.green,
