@@ -1,16 +1,13 @@
-import "package:flutter/material.dart";
-import "package:provider/provider.dart";
-import "../viewmodels/product_viewmodel.dart";
-import "../../domain/models/product.dart";
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:freshtrack/features/product/data/models/product_model.dart';
+import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 
 class EditProductPage extends StatefulWidget {
-  final int index;
-  final Product product;
-  const EditProductPage({
-    super.key,
-    required this.index,
-    required this.product,
-  });
+  final ProductModel product;
+
+  const EditProductPage({super.key, required this.product});
 
   @override
   State<EditProductPage> createState() => _EditProductPageState();
@@ -24,7 +21,7 @@ class _EditProductPageState extends State<EditProductPage> {
   @override
   void initState() {
     super.initState();
-    // Mevcut ürün bilgilerini kutucuklara dolduruyoruz
+
     nameCtrl = TextEditingController(text: widget.product.name);
     stockCtrl = TextEditingController(text: widget.product.stock.toString());
     selectedDate = widget.product.expiryDate;
@@ -40,14 +37,14 @@ class _EditProductPageState extends State<EditProductPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Urunu Duzenle")),
+      appBar: AppBar(title: const Text("Ürünü Düzenle")),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(labelText: "Urun Adi"),
+              decoration: const InputDecoration(labelText: "Ürün Adı"),
             ),
             TextField(
               controller: stockCtrl,
@@ -65,7 +62,10 @@ class _EditProductPageState extends State<EditProductPage> {
                   firstDate: DateTime.now().subtract(const Duration(days: 365)),
                   lastDate: DateTime(2030),
                 );
-                if (date != null) setState(() => selectedDate = date);
+
+                if (date != null) {
+                  setState(() => selectedDate = date);
+                }
               },
             ),
             const SizedBox(height: 30),
@@ -74,23 +74,20 @@ class _EditProductPageState extends State<EditProductPage> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                 onPressed: () {
-                  // HATAYI DÜZELTEN KISIM: Tek bir Product objesi oluşturup gönderiyoruz
-                  final updatedProduct = Product(
-                    id: widget.product.id,
+                  final updatedProduct = widget.product.copyWith(
                     name: nameCtrl.text,
-                    expiryDate: selectedDate,
                     stock: int.tryParse(stockCtrl.text) ?? 1,
-                    category: widget.product.category,
-                    createdAt: widget.product.createdAt,
+                    expiryDate: selectedDate,
                   );
 
                   context.read<ProductViewModel>().updateProduct(
                     updatedProduct,
                   );
+
                   Navigator.pop(context);
                 },
                 child: const Text(
-                  "Guncelle",
+                  "Güncelle",
                   style: TextStyle(color: Colors.white),
                 ),
               ),

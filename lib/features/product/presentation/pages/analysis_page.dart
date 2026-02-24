@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../viewmodels/product_viewmodel.dart';
+import 'package:freshtrack/features/product/data/models/product_model.dart';
+import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 
 class AnalysisPage extends StatelessWidget {
   const AnalysisPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // ViewModel'den güncel ürün listesini alıyoruz
     final viewModel = context.watch<ProductViewModel>();
     final products = viewModel.products;
 
-    // --- ANALİZ HESAPLAMALARI ---
     final now = DateTime.now();
 
-    // 1. Bozulmuş (SKT geçmiş)
-    int expiredCount = products.where((p) => p.expiryDate.isBefore(now)).length;
+    final expiredCount = products
+        .where((p) => p.expiryDate.isBefore(now))
+        .length;
 
-    // 2. Kritik (ViewModel'deki mantığa göre: 3 gün veya daha az kalmış)
-    int criticalCount = viewModel.criticalCount;
+    final criticalCount = viewModel.criticalCount;
 
-    // 3. Taze/Güvenli (Tarihi geçmemiş ve kritik olmayanlar)
-    int healthyCount = products.length - expiredCount - criticalCount;
+    final healthyCount = products.where((p) {
+      final daysLeft = p.expiryDate.difference(now).inDays;
+      return daysLeft > 3;
+    }).length;
+
+    final sortedProducts = [...products];
+    sortedProducts.sort((a, b) => a.expiryDate.compareTo(b.expiryDate));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Stok Analizi'), centerTitle: true),
@@ -29,10 +33,11 @@ class AnalysisPage extends StatelessWidget {
           ? const Center(
               child: Text(
                 "Analiz edilecek ürün bulunamadı.\nLütfen önce ürün ekleyin.",
+                textAlign: TextAlign.center,
               ),
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -41,8 +46,6 @@ class AnalysisPage extends StatelessWidget {
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-
-                  // İSTATİSTİK KARTLARI
                   Row(
                     children: [
                       _buildSummaryCard(
@@ -64,37 +67,28 @@ class AnalysisPage extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 32),
-
-                  // LİSTE BAŞLIĞI
-                  Row(
+                  const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         "Acil Tüketilmesi Gerekenler",
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Icon(Icons.timer_outlined, color: Colors.orange),
+                      Icon(Icons.timer_outlined, color: Colors.orange),
                     ],
                   ),
                   const Divider(),
-
-                  // SIRALANMIŞ ÜRÜN LİSTESİ (En yakın tarihliler üstte)
                   ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: products.length > 5 ? 5 : products.length,
+                    itemCount: sortedProducts.length > 5
+                        ? 5
+                        : sortedProducts.length,
                     itemBuilder: (context, index) {
-                      // Ürünleri tarihe göre sırala
-                      final sortedProducts = [...products];
-                      sortedProducts.sort(
-                        (a, b) => a.expiryDate.compareTo(b.expiryDate),
-                      );
-
                       final product = sortedProducts[index];
                       final daysLeft = product.expiryDate
                           .difference(now)
@@ -124,7 +118,10 @@ class AnalysisPage extends StatelessWidget {
                           ),
                           trailing: Text(
                             "${product.stock} Adet",
-                            style: const TextStyle(fontSize: 16),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       );
@@ -136,13 +133,12 @@ class AnalysisPage extends StatelessWidget {
     );
   }
 
-  // Özet Kart Tasarımı
   Widget _buildSummaryCard(String title, String value, Color color) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+          color: Colors.green.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.3)),
         ),

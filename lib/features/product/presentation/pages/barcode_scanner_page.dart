@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
-import '../viewmodels/product_viewmodel.dart';
+// Yeni merkezi yapıya göre import düzeltildi
+
 
 class BarcodeScannerPage extends StatelessWidget {
   const BarcodeScannerPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ViewModel erişimi
     final viewModel = context.read<ProductViewModel>();
 
     return Scaffold(
@@ -16,13 +19,16 @@ class BarcodeScannerPage extends StatelessWidget {
         onDetect: (capture) async {
           final List<Barcode> barcodes = capture.barcodes;
           if (barcodes.isNotEmpty) {
-            final code = barcodes.first.rawValue ?? "";
-            String productName = await viewModel.fetchProductName(code);
+            final String code = barcodes.first.rawValue ?? "";
+            
+            // ViewModel'e eklediğimiz metod çağrılıyor
+            final String? productName = await viewModel.fetchProductName(code);
 
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Ürün Bulundu: $productName')),
+                SnackBar(content: Text('Ürün: ${productName ?? "Bilinmiyor"}')),
               );
+              // Sonucu geri döndür
               Navigator.pop(context, productName);
             }
           }

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:freshtrack/features/product/data/models/product_model.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import '../viewmodels/product_viewmodel.dart';
+import 'package:freshtrack/features/product/presentation/viewmodels/product_viewmodel.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../../core/services/notification_service.dart';
+import 'package:freshtrack/core/services/notification_service.dart';
 
 class AddProductPage extends StatefulWidget {
   const AddProductPage({super.key});
@@ -17,8 +18,20 @@ class _AddProductPageState extends State<AddProductPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _stockController = TextEditingController();
+  final _customCategoryController = TextEditingController();
 
-  // Varsayılan olarak bugün saat 09:00
+  final List<String> _categories = [
+    'Buzdolabı',
+    'Kiler',
+    'Dondurucu',
+    'Mutfak',
+    'Meyve & Sebze',
+    'Eczane',
+    'Kişisel Bakım',
+    '+ Yeni Ekle',
+  ];
+  String _selectedCategory = 'Buzdolabı';
+
   DateTime _selectedDateTime = DateTime(
     DateTime.now().year,
     DateTime.now().month,
@@ -31,11 +44,8 @@ class _AddProductPageState extends State<AddProductPage> {
     script: TextRecognitionScript.latin,
   );
 
-  // Tarih ve Saat Seçici (Geçmiş Engelleyicili)
   Future<void> _selectDateTime(BuildContext context) async {
     final DateTime now = DateTime.now();
-
-    // 1. Tarih Seçimi
     final DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: _selectedDateTime.isBefore(now) ? now : _selectedDateTime,
@@ -45,7 +55,6 @@ class _AddProductPageState extends State<AddProductPage> {
     );
 
     if (pickedDate != null) {
-      // 2. Saat Seçimi
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
@@ -60,7 +69,6 @@ class _AddProductPageState extends State<AddProductPage> {
           pickedTime.minute,
         );
 
-        // Geçmiş Zaman Kontrolü
         if (finalDateTime.isBefore(now)) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -72,7 +80,6 @@ class _AddProductPageState extends State<AddProductPage> {
           }
           return;
         }
-
         setState(() => _selectedDateTime = finalDateTime);
       }
     }
@@ -96,7 +103,6 @@ class _AddProductPageState extends State<AddProductPage> {
             _selectedDateTime = DateFormat(
               'dd.MM.yyyy',
             ).parse(match.replaceAll('/', '.'));
-            // Fişten okununca varsayılan saat 09:00 olsun
             _selectedDateTime = DateTime(
               _selectedDateTime.year,
               _selectedDateTime.month,
@@ -117,8 +123,8 @@ class _AddProductPageState extends State<AddProductPage> {
       builder: (context) => MobileScanner(
         onDetect: (capture) {
           final List<Barcode> barcodes = capture.barcodes;
-          for (final barcode in barcodes) {
-            debugPrint('Barkod bulundu: ${barcode.rawValue}');
+          if (barcodes.isNotEmpty) {
+            debugPrint('Barkod bulundu: ${barcodes.first.rawValue}');
             Navigator.pop(context);
           }
         },
@@ -131,13 +137,14 @@ class _AddProductPageState extends State<AddProductPage> {
     _textRecognizer.close();
     _nameController.dispose();
     _stockController.dispose();
+    _customCategoryController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ürün Ekle')),
+      appBar: AppBar(title: const Text('Gelişmiş Ürün Ekle')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -160,6 +167,7 @@ class _AddProductPageState extends State<AddProductPage> {
                 ],
               ),
               const Divider(height: 40),
+
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
@@ -170,6 +178,39 @@ class _AddProductPageState extends State<AddProductPage> {
                     value == null || value.isEmpty ? 'İsim boş olamaz' : null,
               ),
               const SizedBox(height: 20),
+
+              DropdownButtonFormField<String>(
+                initialValue:
+                    _selectedCategory, // value kullanımı Dropdown için doğrudur
+                decoration: const InputDecoration(
+                  labelText: 'Kategori',
+                  border: OutlineInputBorder(),
+                ),
+                items: _categories
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (val) => setState(() => _selectedCategory = val!),
+              ),
+
+              if (_selectedCategory == '+ Yeni Ekle') ...[
+                const SizedBox(height: 15),
+                TextFormField(
+                  controller: _customCategoryController,
+                  decoration: const InputDecoration(
+                    labelText: 'Yeni Kategori Adı',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.label_important),
+                  ),
+                  validator: (value) =>
+                      _selectedCategory == '+ Yeni Ekle' &&
+                          (value == null || value.isEmpty)
+                      ? 'Kategori adı giriniz'
+                      : null,
+                ),
+              ],
+
+              const SizedBox(height: 20),
+
               TextFormField(
                 controller: _stockController,
                 decoration: const InputDecoration(
@@ -181,7 +222,7 @@ class _AddProductPageState extends State<AddProductPage> {
                     value == null || value.isEmpty ? 'Stok girmelisiniz' : null,
               ),
               const SizedBox(height: 20),
-              // Tarih ve Saat Bilgi Kartı
+
               ListTile(
                 title: Text(
                   "Hatırlatma Zamanı:",
@@ -202,30 +243,39 @@ class _AddProductPageState extends State<AddProductPage> {
                 ),
               ),
               const SizedBox(height: 40),
+
               ElevatedButton(
                 onPressed: () async {
                   if (_formKey.currentState!.validate()) {
                     final name = _nameController.text;
+                    final finalCategory = _selectedCategory == '+ Yeni Ekle'
+                        ? _customCategoryController.text
+                        : _selectedCategory;
 
-                    // 1. Veritabanına kaydet
-                    await context.read<ProductViewModel>().addProduct(
-                      name,
-                      _selectedDateTime,
-                      int.parse(_stockController.text),
+                    // MODEL OLUŞTURMA (ID null gönderilir, SQLite otomatik atar)
+                    final newProduct = ProductModel(
+                      id: null,
+                      name: name,
+                      expiryDate: _selectedDateTime,
+                      stock: int.parse(_stockController.text),
+                      category: finalCategory,
                     );
 
-                    // 2. Anlık başarı bildirimi
+                    // VIEWMODEL'E MODELİ GÖNDER
+                    await context.read<ProductViewModel>().addProduct(
+                      newProduct,
+                    );
+
+                    // BİLDİRİMLER
                     await NotificationService().showNotification(
                       id: 0,
                       title: 'Ürün Eklendi! ✅',
-                      body: '$name takibe alındı.',
+                      body: '$name ($finalCategory) takibe alındı.',
                     );
-
-                    // 3. Planlanmış Hatırlatıcı (Tam seçilen saatte)
                     await NotificationService().scheduleNotification(
                       id: name.hashCode,
                       title: 'Tazelik Uyarısı! 🍏',
-                      body: '$name için son kullanma tarihi yaklaşıyor!',
+                      body: '$name için vakit daralıyor!',
                       scheduledDate: _selectedDateTime,
                     );
 

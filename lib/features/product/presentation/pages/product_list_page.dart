@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:freshtrack/features/product/data/models/product_model.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/product_viewmodel.dart';
 
