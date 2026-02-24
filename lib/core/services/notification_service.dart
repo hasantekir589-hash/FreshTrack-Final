@@ -12,32 +12,42 @@ class NotificationService {
 
   Future<void> initNotification() async {
     tz.initializeTimeZones();
+
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const InitializationSettings initializationSettings =
         InitializationSettings(android: initializationSettingsAndroid);
 
-    await _notificationsPlugin.initialize(
-      initializationSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse details) {},
-    );
+    await _notificationsPlugin.initialize(initializationSettings);
+
+    // --- KRİTİK: SİSTEMİ İZNE ZORLA ---
+    final androidImplementation = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+
+    // 1. Android 13+ Bildirim İzni
+    await androidImplementation?.requestNotificationsPermission();
+
+    // 2. Tam Zamanlı Alarm İzni (Bu komut listede görünmeni sağlar)
+    await androidImplementation?.requestExactAlarmsPermission();
   }
 
-  // Ürün eklenince veya barkod okununca anlık bildirim
+  // Anlık Bildirim
   Future<void> showNotification({
     int id = 0,
     String? title,
     String? body,
   }) async {
-    return _notificationsPlugin.show(
+    await _notificationsPlugin.show(
       id,
       title,
       body,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'freshtrack_main',
-          'Ürün Takip',
+          'Genel Uyarılar',
           importance: Importance.max,
           priority: Priority.high,
         ),
@@ -45,18 +55,26 @@ class NotificationService {
     );
   }
 
-  // Son kullanma tarihine göre planlanmış bildirim
+  // Planlanmış Bildirim (Garantili Matematik)
   Future<void> scheduleNotification({
     required int id,
     required String title,
     required String body,
     required DateTime scheduledDate,
   }) async {
+    final now = DateTime.now();
+    final delay = scheduledDate.difference(now);
+    if (delay.isNegative) return;
+
+    final tz.TZDateTime scheduledTZDate = tz.TZDateTime.now(
+      tz.local,
+    ).add(delay);
+
     await _notificationsPlugin.zonedSchedule(
       id,
       title,
       body,
-      tz.TZDateTime.from(scheduledDate, tz.local),
+      scheduledTZDate,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'freshtrack_alerts',
